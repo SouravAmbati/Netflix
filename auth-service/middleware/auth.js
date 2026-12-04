@@ -1,13 +1,41 @@
-import jwt from "jsonwebtoken";
+import axios from "axios";
 
-export const auth=(req,res,next)=>{
-    try {
-        const token=req.header("x-auth-token");
-        if(!token) return res.status(403).send("Access denied.");
-        const decoded=jwt.verify(token,process.env.JWT_SECRET_KEY);
-        req.user=decoded;
-        next();
-    } catch (error) {
-        res.status(400).send("Invalid token");
+export const authenticate = async (req, res, next) => {
+  try {
+
+    const token = req.headers.authorization;
+
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: "Access token required"
+      });
     }
-}
+
+    // Ask Auth Service to verify the token
+    const response = await axios.post(
+      "http://localhost:3001/auth/verify",
+      {},
+      {
+        headers: {
+          Authorization: token
+        },
+        timeout: 3000
+      }
+    );
+
+    // Store authenticated user information
+    req.user = response.data.user;
+
+    // Allow request to continue
+    next();
+
+  } catch (error) {
+
+    return res.status(401).json({
+      success: false,
+      message: "Unauthorized access"
+    });
+
+  }
+};
